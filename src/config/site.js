@@ -4,7 +4,7 @@ export const site = {
   phone: '+918521051434',        // used for tel: links
   phoneLabel: '+91 8521051434',
   whatsapp: '918521051434',      // country code + number, no + or spaces
-  email: '[email address]',
+  email: 'contact@theworldachievers.com',
   hours: 'Mon to Sat, 9 AM - 9 PM',
   offices: ['Delhi', 'Gurugram', 'Kolkata'],
   // Admin signs in with a username. Firebase needs an email, so the username
