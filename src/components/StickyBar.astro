@@ -1,0 +1,8 @@
+---
+import { tel, wa } from '../config/site.js';
+import { Phone, Chat } from './icons.js';
+---
+<div class="bar" transition:persist="bar">
+  <a class="btn btn-primary btn-lg" href={tel} data-haptic><Fragment set:html={Phone} />Call</a>
+  <a class="btn btn-green btn-lg shine" href={wa()} data-haptic><Fragment set:html={Chat} />WhatsApp</a>
+</div>

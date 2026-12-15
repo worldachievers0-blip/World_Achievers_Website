@@ -1,0 +1,39 @@
+---
+// Pure CSS word roller. The box also animates its WIDTH to the current word,
+// so the text after it always starts right next to the word (no gap).
+// Word widths are measured once in the browser (script below) and stored as --w0, --w1 ...
+interface Props { words: string[]; ms?: number; }
+const { words, ms = 2400 } = Astro.props;
+const n = words.length;
+const H = 1.2; // em, must match .rw-w height
+const hold = 0.8; // share of each slot the word stays still
+let move = '';
+let size = '';
+words.forEach((_, i) => {
+  const a = ((i / n) * 100).toFixed(3);
+  const b = ((i / n + hold / n) * 100).toFixed(3);
+  move += `${a}%,${b}%{transform:translateY(-${(i * H).toFixed(2)}em)}`;
+  size += `${a}%,${b}%{width:var(--w${i})}`;
+});
+move += `100%{transform:translateY(-${(n * H).toFixed(2)}em)}`;
+size += `100%{width:var(--w0)}`;
+const name = `rw${n}`;
+const t = `${n * ms}ms cubic-bezier(.65,0,.35,1) infinite`;
+const css = `@keyframes ${name}m{${move}}@keyframes ${name}s{${size}}.${name}{animation:${name}s ${t}}.${name} .rw-track{animation:${name}m ${t}}`;
+---
+<style is:inline set:html={css}></style>
+<span class={`rw ${name}`} aria-hidden="true"><span class="rw-track">{[...words, words[0]].map((w) => <span class="rw-w">{w}</span>)}</span></span>
+<span class="sr">{words.join(', ')}</span>
+<script>
+  function measure() {
+    document.querySelectorAll('.rw').forEach((rw) => {
+      rw.querySelectorAll('.rw-w').forEach((w, i) => {
+        const r = document.createRange();
+        r.selectNodeContents(w);
+        rw.style.setProperty(`--w${i}`, `${Math.ceil(r.getBoundingClientRect().width)}px`);
+      });
+    });
+  }
+  document.addEventListener('astro:after-swap', measure);
+  document.addEventListener('astro:page-load', () => { measure(); document.fonts?.ready.then(measure); });
+</script>

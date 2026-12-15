@@ -1,0 +1,86 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import StickyBar from '../components/StickyBar.astro';
+import { site } from '../config/site.js';
+interface Props { title: string; description?: string; admin?: boolean; }
+const { title, description = 'UG and PG admission guidance for B.Tech, B.Com, BBA, MBA, BCA, MCA and more. Chat with a counsellor on WhatsApp or call.', admin = false } = Astro.props;
+const full = title === site.name ? title : `${title} | ${site.name}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>{full}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={full} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+  <meta name="twitter:card" content="summary_large_image" />
+  {admin && <meta name="robots" content="noindex,nofollow" />}
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <ClientRouter />
+</head>
+<body class={admin ? 'no-bar' : undefined}>
+  {!admin && <Header />}
+  <main id="main"><slot /></main>
+  {!admin && <Footer />}
+  {!admin && <StickyBar />}
+  <div id="progress" aria-hidden="true" transition:persist></div>
+  <script>
+    // Button feel: ripple from the touch point and a tiny buzz on call / WhatsApp taps.
+    document.addEventListener('pointerdown', (e) => {
+      const t = e.target.closest('.btn, .tile, .contact-card');
+      if (!t) return;
+      if (t.matches('[data-haptic]') && navigator.vibrate) { try { navigator.vibrate(8); } catch {} }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r = t.getBoundingClientRect();
+      const d = Math.max(r.width, r.height) * 2;
+      const s = document.createElement('span');
+      s.className = 'ripple';
+      s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+      if (getComputedStyle(t).position === 'static') t.style.position = 'relative';
+      t.style.overflow = 'hidden';
+      t.append(s);
+      s.addEventListener('animationend', () => s.remove());
+    }, { passive: true });
+    // Scroll reveal: only things below the fold are hidden, then shown as they arrive.
+    const REVEAL = '.reveal,.steps li,.value,.stat,.cta-band,.box,.sec-head,.side';
+    function reveal() {
+      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+      document.querySelectorAll(REVEAL).forEach((el) => {
+        if (el.getBoundingClientRect().top < innerHeight) return;
+        const i = [...el.parentElement.children].indexOf(el);
+        el.style.setProperty('--d', `${Math.min(i, 4) * 80}ms`);
+        el.classList.add('pre');
+        io.observe(el);
+      });
+    }
+    // Header shadow after scrolling
+    let tick = false;
+    function edge() { document.querySelector('.hdr')?.toggleAttribute('data-scrolled', scrollY > 8); tick = false; }
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(edge); } }, { passive: true });
+    // Progress line during page changes
+    const bar = () => document.getElementById('progress');
+    document.addEventListener('astro:before-preparation', () => { const b = bar(); if (!b) return; b.className = ''; void b.offsetWidth; b.className = 'on'; });
+    document.addEventListener('astro:after-swap', () => { const b = bar(); if (b) b.className = 'done'; });
+    document.addEventListener('astro:page-load', () => { reveal(); edge(); const b = bar(); if (b && b.className === 'on') b.className = 'done'; });
+    // Mobile menu
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-menu]');
+      const h = document.querySelector('.hdr');
+      if (!h) return;
+      if (b) { b.setAttribute('aria-expanded', String(h.toggleAttribute('data-open'))); return; }
+      if (h.hasAttribute('data-open') && !e.target.closest('.sheet')) { h.removeAttribute('data-open'); h.querySelector('[data-menu]')?.setAttribute('aria-expanded', 'false'); }
+    });
+  </script>
+</body>
+</html>

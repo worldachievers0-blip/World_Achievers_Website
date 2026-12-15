@@ -1,0 +1,169 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+<Layout title="Admin" admin>
+  <div class="wrap" id="admin" style="padding-bottom:48px">
+    <section id="v-load" style="padding-top:40px"><div class="skel"></div></section>
+
+    <section id="v-config" hidden class="admin-card">
+      <h1 style="font-size:24px">Firebase is not connected</h1>
+      <p class="lead">Add your Firebase keys to a <code>.env</code> file (see <code>.env.example</code>), then rebuild. Until then the site shows sample posts and this page cannot sign in.</p>
+    </section>
+
+    <section id="v-login" hidden class="admin-card">
+      <h1 style="font-size:26px">Owner sign in</h1>
+      <p class="lead" style="font-size:15px">Only the site owner can post updates.</p>
+      <form id="login">
+        <label class="field">Username<input name="u" autocomplete="username" autocapitalize="none" required /></label>
+        <label class="field">Password<input name="p" type="password" autocomplete="current-password" required /></label>
+        <p class="err" id="login-err" role="alert"></p>
+        <button class="btn btn-primary btn-lg" style="width:100%" type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="v-list" hidden style="padding-top:24px">
+      <div class="bar-top"><h1 style="font-size:28px">Posts</h1><button class="btn btn-primary" id="new">New post</button></div>
+      <div id="rows" style="margin-top:12px"></div>
+      <button class="btn btn-soft" id="out" style="margin-top:24px">Sign out</button>
+    </section>
+
+    <section id="v-edit" hidden style="padding-top:16px;max-width:720px">
+      <button class="crumb" id="back" style="background:none;border:0;cursor:pointer;font:inherit;font-weight:600">&larr; All posts</button>
+      <h1 id="edit-h" style="font-size:28px;margin-top:6px">New post</h1>
+      <form id="edit">
+        <label class="field">Title<input name="title" maxlength="120" required /></label>
+        <label class="field">Post text<textarea name="body" maxlength="5000" style="min-height:200px" required></textarea></label>
+        <p class="hint">Leave a blank line between paragraphs.</p>
+        <div class="field" id="photo-box" hidden>
+          <span>Photo (optional)</span>
+          <div class="photo-prev" id="photo-prev" hidden><img id="photo-img" alt="Selected photo preview" /></div>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button type="button" class="btn btn-soft" id="photo-pick">Add photo</button>
+            <button type="button" class="btn btn-danger" id="photo-remove" hidden>Remove photo</button>
+          </div>
+          <input type="file" id="photo-file" accept="image/*" hidden />
+          <p class="hint" id="photo-hint" aria-live="polite"></p>
+        </div>
+        <label class="check"><input type="checkbox" name="pinned" />Pin to top of Posts page</label>
+        <p class="err" id="edit-err" role="alert"></p>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-primary btn-lg" style="flex:1" type="submit" id="save">Publish</button>
+          <button class="btn btn-outline btn-lg" style="flex:1" type="button" id="cancel">Cancel</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</Layout>
+<script>
+  import { configured } from '../../lib/fb.js';
+  import { fmt, el, imgSrc } from '../../lib/render.js';
+  import { imagesEnabled, prepareImage, uploadImage } from '../../lib/image.js';
+  const $ = (s) => document.querySelector(s);
+  let A, unsub, editing = null, tt;
+  let image, current = null, blobUrl = ''; // image: undefined = unchanged, null = removed, {url,w,h} = new
+  const show = (id) => document.querySelectorAll('#admin > section').forEach((s) => (s.hidden = s.id !== id));
+  const toast = (t) => { const n = $('#toast'); n.textContent = t; n.setAttribute('data-show', ''); clearTimeout(tt); tt = setTimeout(() => n.removeAttribute('data-show'), 2200); };
+
+  async function list() {
+    show('v-load');
+    let posts = [];
+    try { posts = await A.listAll(); } catch { toast('Could not load posts.'); }
+    const rows = $('#rows');
+    rows.replaceChildren();
+    if (!posts.length) { rows.append(el('div', 'empty', 'No posts yet. Tap New post to write the first one.')); }
+    for (const p of posts) {
+      const r = el('div', 'admin-row');
+      r.append(el('b', null, p.title));
+      const m = el('div', 'post-meta', null); m.style.justifyContent = 'flex-start'; m.style.gap = '10px';
+      m.append(el('span', null, fmt(p.createdAt))); if (p.pinned) m.append(el('span', 'badge', 'Pinned'));
+      const acts = el('div', 'acts');
+      const eb = el('button', 'btn btn-soft', 'Edit'); eb.onclick = () => edit(p);
+      const db = el('button', 'btn btn-danger', 'Delete');
+      db.onclick = async () => {
+        if (!confirm('Delete this post? This cannot be undone.')) return;
+        try { await A.removePost(p.id); toast('Deleted.'); list(); } catch { toast('Could not delete. Try again.'); }
+      };
+      acts.append(eb, db); r.append(m, acts); rows.append(r);
+    }
+    show('v-list');
+  }
+  function showPhoto(src) {
+    $('#photo-img').src = src; $('#photo-prev').hidden = false;
+    $('#photo-remove').hidden = false; $('#photo-pick').textContent = 'Change photo';
+  }
+  function clearPhoto() {
+    $('#photo-img').removeAttribute('src'); $('#photo-prev').hidden = true;
+    $('#photo-remove').hidden = true; $('#photo-pick').textContent = 'Add photo';
+  }
+  function edit(p) {
+    editing = p ? p.id : null;
+    const f = $('#edit');
+    f.title.value = p ? p.title : ''; f.body.value = p ? p.body : ''; f.pinned.checked = p ? p.pinned : false;
+    $('#edit-h').textContent = p ? 'Edit post' : 'New post';
+    $('#save').textContent = p ? 'Save changes' : 'Publish';
+    $('#edit-err').textContent = '';
+    image = undefined; $('#photo-hint').textContent = '';
+    current = p && p.imageUrl ? { url: p.imageUrl, w: p.imageW, h: p.imageH } : null;
+    $('#photo-box').hidden = !imagesEnabled;
+    if (current) showPhoto(imgSrc(current.url, 640)); else clearPhoto();
+    show('v-edit'); f.title.focus();
+  }
+  async function init() {
+    if (!$('#admin')) return;
+    unsub?.(); unsub = null;
+    if (!configured) { show('v-config'); return; }
+    A = await import('../../lib/admin.js');
+    $('#login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target, b = f.querySelector('button'), err = $('#login-err');
+      err.textContent = ''; b.disabled = true;
+      try { await A.login(f.u.value, f.p.value); f.p.value = ''; }
+      catch (x) {
+        const c = x?.code || '';
+        err.textContent = c.includes('too-many') ? 'Too many tries. Wait a few minutes and try again.'
+          : c.includes('network') ? 'No connection. Check your internet and try again.'
+          : 'Wrong username or password.';
+      }
+      b.disabled = false;
+    });
+    $('#photo-pick').onclick = () => $('#photo-file').click();
+    $('#photo-file').onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      const hint = $('#photo-hint'), save = $('#save');
+      hint.textContent = 'Preparing photo...'; save.disabled = true;
+      try {
+        const { blob, width, height } = await prepareImage(file);
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
+        blobUrl = URL.createObjectURL(blob); showPhoto(blobUrl);
+        hint.textContent = 'Uploading photo...';
+        const up = await uploadImage(blob);
+        image = { url: up.url, w: up.width || width, h: up.height || height };
+        hint.textContent = 'Photo added. Tap Publish to finish.';
+      } catch {
+        image = undefined;
+        if (current) showPhoto(imgSrc(current.url, 640)); else clearPhoto();
+        hint.textContent = 'Could not add the photo. Try a JPG or PNG and check your connection.';
+      }
+      save.disabled = false;
+    };
+    $('#photo-remove').onclick = () => { image = null; clearPhoto(); $('#photo-hint').textContent = 'Photo removed. Tap save to finish.'; };
+    $('#new').onclick = () => edit(null);
+    $('#back').onclick = $('#cancel').onclick = () => list();
+    $('#out').onclick = () => A.logout();
+    $('#edit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target, b = $('#save'), err = $('#edit-err');
+      const data = { title: f.title.value.trim(), body: f.body.value.trim(), pinned: f.pinned.checked, image };
+      if (!data.title || !data.body) { err.textContent = 'Add a title and some text first.'; return; }
+      err.textContent = ''; b.disabled = true;
+      try { await A.savePost(editing, data); toast(editing ? 'Saved.' : 'Published.'); await list(); }
+      catch { err.textContent = 'Could not save. Check your connection and try again.'; }
+      b.disabled = false;
+    });
+    unsub = await A.onUser((u) => (u ? list() : show('v-login')));
+  }
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => { unsub?.(); unsub = null; });
+</script>

@@ -1,0 +1,61 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RotatingWords from '../components/RotatingWords.astro';
+import PostsList from '../components/PostsList.astro';
+import { tiles, bySlug } from '../data/courses.js';
+import { site, stats, wa, tel } from '../config/site.js';
+import { Phone, Chat } from '../components/icons.js';
+const info = (s: string) => bySlug(s)!.short;
+
+---
+<Layout title={site.name}>
+  <div class="wrap hero">
+    <div class="hero-grid">
+      <div>
+        <h1>What do you want to study?</h1>
+        <p class="lead">Admission guidance for <strong><RotatingWords words={['B.Tech', 'B.Com', 'BBA', 'MBA', 'BCA', 'MCA']} /></strong>. A counsellor replies on WhatsApp.</p>
+        <div class="cta">
+          <a class="btn btn-green btn-lg shine" href={wa()}><Fragment set:html={Chat} />Chat with a counsellor</a>
+          <a class="btn btn-outline btn-lg" href={tel}><Fragment set:html={Phone} />Call us</a>
+        </div>
+        <img class="hero-logo" src="/logo-full.webp" width="440" height="515" alt={`${site.name}: Dream, Believe, Achieve`} loading="lazy" decoding="async" />
+      </div>
+      <div class="lvl">
+        <div class="seg" role="radiogroup" aria-label="Study level">
+          <input class="sr" type="radio" name="lvl" id="ug" checked /><label for="ug">After 12th (UG)</label>
+          <input class="sr" type="radio" name="lvl" id="pg" /><label for="pg">After degree (PG)</label>
+        </div>
+        <div class="tiles">
+          {tiles.map((t) => (<>
+            <a class="tile press ug" style={`background:${t.color}`} href={`/courses/${t.ug}/`}><b>{t.name}</b><small>{info(t.ug)}</small></a>
+            {t.pg && <a class="tile press pg" style={`background:${t.color}`} href={`/courses/${t.pg}/`}><b>{t.name}</b><small>{info(t.pg)}</small></a>}
+          </>))}
+        </div>
+        <a class="help press" href={wa('Hi, I am not sure which course to choose.')}><b>Not sure which course?</b><span>Chat with a counsellor. It takes two minutes.</span></a>
+      </div>
+    </div>
+    {stats.length > 0 && <div class="stats">{stats.map(([n, l]) => <div class="stat"><b>{n}</b><span>{l}</span></div>)}</div>}
+  </div>
+
+  <section class="wrap section">
+    <div class="sec-head"><h2>Latest updates</h2><a href="/posts/">See all</a></div>
+    <PostsList limit={3} />
+  </section>
+
+  <section class="wrap section">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Tell us your course and marks</li>
+      <li>Get a college shortlist</li>
+      <li>We help you apply and enrol</li>
+    </ol>
+    <div class="cta-band">
+      <h2>Talk to a counsellor today</h2>
+      <p class="lead">Free guidance. No sign-up needed.</p>
+      <div class="row">
+        <a class="btn btn-green btn-lg" href={wa()}><Fragment set:html={Chat} />WhatsApp us</a>
+        <a class="btn btn-outline btn-lg" href={tel}><Fragment set:html={Phone} />Call us</a>
+      </div>
+    </div>
+  </section>
+</Layout>

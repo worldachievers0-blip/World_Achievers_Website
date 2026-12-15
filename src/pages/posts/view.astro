@@ -1,0 +1,45 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { Chat } from '../../components/icons.js';
+---
+<Layout title="Update">
+  <div class="wrap section article">
+    <a class="crumb press" href="/posts/">&larr; All updates</a>
+    <div id="state" class="skel" style="margin-top:12px"></div>
+    <article id="post" hidden>
+      <div class="post-meta" style="justify-content:flex-start;gap:10px;margin-top:8px"><span id="post-date"></span><span class="badge" id="post-pin" hidden>Pinned</span></div>
+      <h1 id="post-title" style="font-size:clamp(26px,5vw,38px);margin-top:8px"></h1>
+      <img id="post-img" class="post-hero" hidden alt="" decoding="async" />
+      <div class="body" id="post-body"></div>
+      <a id="post-share" class="btn btn-green btn-lg" style="margin-top:28px" href="#"><Fragment set:html={Chat} />Share on WhatsApp</a>
+    </article>
+    <div id="missing" class="empty" hidden style="margin-top:12px">This update was not found. <a href="/posts/">See all updates</a>.</div>
+  </div>
+</Layout>
+<script>
+  import { fetchPost } from '../../lib/posts.js';
+  import { fmt, paragraphs, imgSrc } from '../../lib/render.js';
+  document.addEventListener('astro:page-load', async () => {
+    const art = document.getElementById('post');
+    if (!art) return;
+    const state = document.getElementById('state');
+    const id = new URLSearchParams(location.search).get('id');
+    let p = null;
+    try { p = id ? await fetchPost(id) : null; } catch {}
+    state.hidden = true;
+    if (!p) { document.getElementById('missing').hidden = false; return; }
+    document.title = `${p.title} | WorldAchievers`;
+    document.getElementById('post-date').textContent = fmt(p.createdAt);
+    document.getElementById('post-pin').hidden = !p.pinned;
+    document.getElementById('post-title').textContent = p.title;
+    const im = document.getElementById('post-img');
+    if (p.imageUrl) {
+      im.src = imgSrc(p.imageUrl, 1200);
+      if (p.imageW && p.imageH) { im.width = p.imageW; im.height = p.imageH; }
+      im.hidden = false;
+    } else im.hidden = true;
+    document.getElementById('post-body').replaceChildren(...paragraphs(p.body));
+    document.getElementById('post-share').href = `https://wa.me/?text=${encodeURIComponent(`${p.title} ${location.href}`)}`;
+    art.hidden = false;
+  });
+</script>

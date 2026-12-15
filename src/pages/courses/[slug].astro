@@ -1,0 +1,44 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { courses, groupLabel } from '../../data/courses.js';
+import { wa, tel } from '../../config/site.js';
+import { Phone, Chat } from '../../components/icons.js';
+export function getStaticPaths() { return courses.map((c) => ({ params: { slug: c.slug }, props: { c } })); }
+const { c } = Astro.props;
+const desc = c.blurb ? `${c.name}: ${c.blurb} Get free admission guidance on WhatsApp.` : `${c.name}: get free admission guidance on WhatsApp.`;
+---
+<Layout title={c.name} description={desc}>
+  <div class="wrap section">
+    <a class="crumb press" href="/courses/">&larr; All courses</a>
+    <div class="two" style="margin-top:8px">
+      <div>
+        <h1>{c.name}</h1>
+        <div class="chips" style="margin-top:14px">
+          {c.duration && <span class="chip">{c.duration}</span>}
+          <span class="chip">{c.after}</span>
+          <span class="chip">{groupLabel[c.group]}</span>
+        </div>
+        {c.blurb && <p class="lead">{c.blurb}</p>}
+        {c.options.length > 0 && (<>
+          <h2 style="margin-top:28px;font-size:20px">Programmes included</h2>
+          <div class="chips" style="margin-top:12px">{c.options.map((o) => <span class="chip">{o}</span>)}</div>
+        </>)}
+        <p class="hint" style="margin-top:12px">{c.note}</p>
+        <h2 style="margin-top:28px;font-size:20px">How we help</h2>
+        <ol class="steps">
+          <li>Share your marks and city</li>
+          <li>Get a college shortlist</li>
+          <li>We help you apply and enrol</li>
+        </ol>
+      </div>
+      <aside class="side" style="margin-top:24px">
+        <h2 style="font-size:20px">Get free guidance</h2>
+        <p class="hint" style="margin:8px 0 18px;font-size:15px">Share your marks and preferred city. We reply on WhatsApp.</p>
+        <div class="stack">
+          <a class="btn btn-green btn-lg" style="width:100%" href={wa(`Hi, I am interested in ${c.name}.`)}><Fragment set:html={Chat} />Chat on WhatsApp</a>
+          <a class="btn btn-outline btn-lg" style="width:100%" href={tel}><Fragment set:html={Phone} />Call a counsellor</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Layout>

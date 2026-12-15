@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RotatingWords from '../components/RotatingWords.astro';
+import { site } from '../config/site.js';
+const values = [
+  ['Honest guidance', 'We recommend what fits the student, not what is easiest to sell.'],
+  ['Right fit', 'Course, college, budget and city are matched together.'],
+  ['End-to-end help', 'From shortlisting to paperwork and admission.'],
+];
+---
+<Layout title="About" description={`About ${site.name}: UG and PG admission guidance for students across India.`}>
+  <div class="wrap section">
+    <div class="two even" style="align-items:center">
+      <div>
+        <h1>About {site.name}</h1>
+        <p class="lead">We help students find the right UG and PG course and college. From <strong><RotatingWords words={['shortlisting', 'applications', 'paperwork', 'admission']} /></strong>, we stay with you.</p>
+        <p class="lead">[Add your story here: when you started, your team, and what makes your service different.]</p>
+      </div>
+      <!-- <div class="photo" role="img" aria-label="Team photo placeholder">Team photo</div> -->
+      <img class="hero-logo" src="/logo-full.webp" width="440" height="515" alt={`${site.name}: Dream, Believe, Achieve`} loading="lazy" decoding="async" />
+    </div>
+    <div class="values">
+      {values.map(([t, d]) => <div class="value"><h3>{t}</h3><p>{d}</p></div>)}
+    </div>
+  </div>
+</Layout>

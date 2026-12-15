@@ -1,0 +1,27 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import RotatingWords from '../../components/RotatingWords.astro';
+import { courses } from '../../data/courses.js';
+import { wa } from '../../config/site.js';
+const cls = { technical: 'gt', nontechnical: 'gn', medical: 'gm' };
+---
+<Layout title="Courses" description="UG and PG courses we help with: engineering, medical, management, commerce, law, media, hospitality and more.">
+  <div class="wrap section lvl-t">
+    <h1>Courses we help with</h1>
+    <p class="lead">We help you choose the right <strong><RotatingWords words={['course', 'college', 'city', 'budget']} /></strong> for you.</p>
+    <div class="seg three" style="max-width:480px" role="radiogroup" aria-label="Course type">
+      <input class="sr" type="radio" name="ct" id="g-t" checked /><label for="g-t">Technical</label>
+      <input class="sr" type="radio" name="ct" id="g-n" /><label for="g-n">Non-technical</label>
+      <input class="sr" type="radio" name="ct" id="g-m" /><label for="g-m">Medical</label>
+    </div>
+    <div class="grid cols">
+      {courses.map((c) => (
+        <div class={`ccard ${cls[c.group]}`}>
+          <a class="name" href={`/courses/${c.slug}/`}><h3>{c.name}</h3></a>
+          <small>{c.level === 'UG' ? 'Undergraduate' : 'Postgraduate'}{c.duration ? ` · ${c.duration}` : ''}</small>
+          <a class="btn btn-soft" href={wa(`Hi, I am interested in ${c.name}.`)}>Enquire</a>
+        </div>
+      ))}
+    </div>
+  </div>
+</Layout>

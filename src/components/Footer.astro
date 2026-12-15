@@ -1,0 +1,12 @@
+---
+import { site } from '../config/site.js';
+const links = [['Home', '/'], ['Courses', '/courses/'], ['About', '/about/'], ['Posts', '/posts/'], ['Contact', '/contact/']];
+---
+<footer class="ftr"><div class="wrap">
+  <img class="ftr-logo" src="/logo-full.webp" width="440" height="515" alt={`${site.name}: Dream, Believe, Achieve`} loading="lazy" decoding="async" />
+  <div class="ftr-info">
+    <nav aria-label="Footer">{links.map(([t, h]) => <a href={h}>{t}</a>)}</nav>
+    <p><b>{site.name}</b> &middot; UG and PG admission guidance</p>
+    <p>{site.phoneLabel} &middot; {site.email}</p>
+  </div>
+</div></footer>

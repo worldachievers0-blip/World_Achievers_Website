@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // TODO: replace with the admin's real sign-in email (username@admin.worldachievers.app)
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == 'admin@admin.worldachievers.app';
+    }
+    function valid() {
+      let d = request.resource.data;
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+          && d.body is string && d.body.size() <= 5000
+          && d.pinned is bool;
+    }
+    match /posts/{id} {
+      allow read: if true;
+      allow create, update: if isOwner() && valid();
+      allow delete: if isOwner();
+    }
+  }
+}

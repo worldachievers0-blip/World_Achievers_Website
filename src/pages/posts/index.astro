@@ -1,0 +1,11 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PostsList from '../../components/PostsList.astro';
+---
+<Layout title="Updates" description="Latest admission updates, exam tips and scholarship news.">
+  <div class="wrap section">
+    <h1>Latest updates</h1>
+    <p class="lead">Admission news, exam tips and scholarship alerts. Pinned posts stay on top.</p>
+    <div style="margin-top:20px"><PostsList limit={20} /></div>
+  </div>
+</Layout>

@@ -1,0 +1,20 @@
+{
+  "name": "worldachievers-site",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "preview": "astro preview --host"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "astro": "^7.5.1",
+    "firebase": "^13.5.0"
+  },
+  "type": "module",
+  "private": true
+}

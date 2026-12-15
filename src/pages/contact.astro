@@ -1,0 +1,46 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RotatingWords from '../components/RotatingWords.astro';
+import { courses } from '../data/courses.js';
+import { site, wa, tel } from '../config/site.js';
+import { Phone, Chat } from '../components/icons.js';
+---
+<Layout title="Contact" description={`Contact ${site.name} on WhatsApp or phone for free admission guidance.`}>
+  <div class="wrap section">
+    <div class="two even">
+      <div>
+        <h1>Talk to us</h1>
+        <p class="lead">Ask about <strong><RotatingWords words={['fees', 'eligibility', 'scholarships', 'deadlines']} /></strong>. We usually reply fastest on WhatsApp.</p>
+        <a class="contact-card press" style="background:var(--green)" href={wa()}><i><Fragment set:html={Chat} /></i><span><b>Chat on WhatsApp</b><span>{site.phoneLabel}</span></span></a>
+        <a class="contact-card press" style="background:var(--indigo)" href={tel}><i><Fragment set:html={Phone} /></i><span><b>Call a counsellor</b><span>{site.phoneLabel}</span></span></a>
+        <div class="box"><h3>Our offices</h3><div class="chips" style="margin-top:10px">{site.offices.map((o) => <span class="chip">{o}</span>)}</div><p class="hint" style="font-size:14px;margin-top:10px">{site.hours}</p></div>
+      </div>
+      <form class="box" id="lead" style="margin-top:24px;padding:22px">
+        <h2 style="font-size:20px">Send us your details</h2>
+        <label class="field">Your name<input name="name" autocomplete="name" required /></label>
+        <label class="field">WhatsApp number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required /></label>
+        <label class="field">Course you are interested in
+          <select name="course"><option value="">Not sure yet</option>{courses.map((c) => <option>{c.name}</option>)}</select></label>
+        <label class="field">Message (optional)<textarea name="msg"></textarea></label>
+        <p class="hint">This opens WhatsApp with your details filled in. Nothing is stored on this website.</p>
+        <button class="btn btn-green btn-lg" style="width:100%;margin-top:16px" type="submit"><Fragment set:html={Chat} />Send on WhatsApp</button>
+      </form>
+    </div>
+  </div>
+</Layout>
+<script>
+  import { site } from '../config/site.js';
+  document.addEventListener('astro:page-load', () => {
+    const f = document.getElementById('lead');
+    if (!f || f.dataset.bound) return;
+    f.dataset.bound = '1';
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = new FormData(f);
+      const lines = ['Hi, I would like admission guidance.', `Name: ${d.get('name')}`, `Phone: ${d.get('phone')}`];
+      if (d.get('course')) lines.push(`Course: ${d.get('course')}`);
+      if (String(d.get('msg')).trim()) lines.push(`Message: ${d.get('msg')}`);
+      location.href = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+    });
+  });
+</script>

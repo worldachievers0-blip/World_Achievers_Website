@@ -1,0 +1,23 @@
+---
+import { site, tel, wa } from '../config/site.js';
+import { Phone, Chat } from './icons.js';
+const path = Astro.url.pathname;
+const links = [['Home', '/'], ['Courses', '/courses/'], ['About', '/about/'], ['Posts', '/posts/'], ['Contact', '/contact/']];
+const current = (h: string) => (h === '/' ? path === '/' : path.startsWith(h));
+---
+<header class="hdr" transition:name="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/" aria-label={`${site.name} home`}><img src="/logo-mark.webp" width="126" height="120" alt="" decoding="async" /><span>{site.name}</span></a>
+    <nav class="nav" aria-label="Main">
+      {links.map(([t, h]) => <a href={h} aria-current={current(h) ? 'page' : undefined}>{t}</a>)}
+    </nav>
+    <div class="hdr-cta">
+      <a class="btn btn-outline" href={tel}><Fragment set:html={Phone} />Call</a>
+      <a class="btn btn-green" href={wa()}><Fragment set:html={Chat} />WhatsApp</a>
+    </div>
+    <button class="menu-btn" data-menu aria-label="Menu" aria-expanded="false" aria-controls="sheet"><span></span></button>
+  </div>
+  <div class="sheet" id="sheet"><div><nav aria-label="Mobile">
+    {links.map(([t, h]) => <a href={h} aria-current={current(h) ? 'page' : undefined}>{t}</a>)}
+  </nav></div></div>
+</header>
